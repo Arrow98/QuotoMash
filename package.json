@@ -1,0 +1,29 @@
+{
+  "name": "quotamesh",
+  "version": "1.0.0",
+  "description": "Multi-tenant API gateway with scoped API key rotation, token-bucket rate limiting, monthly quota enforcement, and buffered usage metering.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "api-gateway",
+    "rate-limiter",
+    "token-bucket",
+    "multi-tenant",
+    "metering",
+    "sqlite",
+    "backend"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.0"
+  }
+}
