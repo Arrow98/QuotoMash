@@ -1,0 +1,139 @@
+openapi: 3.1.0
+info:
+  title: QuotaMesh API Gateway
+  version: 1.0.0
+  description: Multi-tenant API gateway with scoped API keys, token-bucket rate limiting, and usage metering.
+servers:
+  - url: http://127.0.0.1:4020
+components:
+  securitySchemes:
+    AdminSecret:
+      type: apiKey
+      in: header
+      name: X-Admin-Secret
+    TenantApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service healthy
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      responses:
+        '200':
+          description: Prometheus exposition
+  /admin/tenants:
+    post:
+      summary: Create tenant
+      security: [{ AdminSecret: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                plan: { type: string, enum: [free, pro, enterprise] }
+                ratePerMinute: { type: integer }
+                burstCapacity: { type: integer }
+                monthlyQuota: { type: integer }
+      responses:
+        '201':
+          description: Tenant created
+  /admin/tenants/{id}:
+    get:
+      summary: Get tenant
+      security: [{ AdminSecret: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Tenant details
+  /admin/tenants/{id}/plan:
+    patch:
+      summary: Update tenant plan and limits
+      security: [{ AdminSecret: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated tenant
+  /admin/tenants/{id}/keys:
+    post:
+      summary: Issue scoped API key
+      security: [{ AdminSecret: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201':
+          description: Issued API key (rawKey shown once)
+  /admin/keys/{id}/rotate:
+    post:
+      summary: Rotate API key with grace period
+      security: [{ AdminSecret: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: New key issued and old key given expiration window
+  /admin/keys/{id}:
+    delete:
+      summary: Revoke API key
+      security: [{ AdminSecret: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Key revoked
+  /admin/tenants/{id}/usage:
+    get:
+      summary: Get monthly tenant usage analytics
+      security: [{ AdminSecret: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: month
+          in: query
+          schema: { type: string, example: '2026-12' }
+      responses:
+        '200':
+          description: Monthly usage breakdown
+  /proxy/{path}:
+    get:
+      summary: Forward GET request upstream
+      security: [{ TenantApiKey: [] }]
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Upstream response with rate-limit headers
+        '429':
+          description: Rate limit or monthly quota exceeded
